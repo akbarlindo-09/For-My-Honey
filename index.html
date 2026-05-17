@@ -1,0 +1,627 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>Birthday Surprise</title>
+    <style>
+        /* =========================================================================
+           1. CSS RESET & GLOBAL STYLE
+           ========================================================================= */
+        body, html {
+            margin: 0;
+            padding: 0;
+            width: 100%;
+            height: 100%;
+            font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif;
+            overflow: hidden;
+            user-select: none;
+            box-sizing: border-box;
+            position: relative;
+        }
+
+        .hidden {
+            display: none !important;
+        }
+
+        /* Class transisi antar halaman */
+        .page-fade-out {
+            opacity: 0 !important;
+            transform: scale(0.95) !important;
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1) !important;
+        }
+
+        .page-fade-in {
+            animation: fadeInPage 0.8s cubic-bezier(0.4, 0, 0.2, 1) forwards;
+        }
+
+        @keyframes fadeInPage {
+            0% { opacity: 0; transform: scale(1.08); }
+            100% { opacity: 1; transform: scale(1); }
+        }
+
+        /* Efek Kilatan Cahaya Putih (White Flash Transitions) */
+        #flash-overlay {
+            position: fixed;
+            top: 0;
+            left: 0;
+            width: 100%;
+            height: 100%;
+            background-color: #FFFFFF;
+            z-index: 9999;
+            opacity: 0;
+            pointer-events: none;
+            transition: opacity 0.4s ease-in-out;
+        }
+
+        #flash-overlay.active {
+            opacity: 1;
+        }
+
+        /* =========================================================================
+           2. CSS HALAMAN UTAMA
+           ========================================================================= */
+        #halaman-utama {
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(135deg, #fce4ec 0%, #fce4ec 40%, #e1f5fe 100%);
+            display: flex;
+            align-items: center;
+            justify-content: center;
+            opacity: 1;
+            transform: scale(1);
+            transition: all 0.6s cubic-bezier(0.4, 0, 0.2, 1);
+        }
+
+        .content-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: center;
+            width: 100%;
+            text-align: center;
+        }
+
+        .title-text {
+            font-size: 30pt;
+            font-weight: bold;
+            color: #c2185b;
+            margin-bottom: 5px;
+            position: relative;
+            display: inline-block;
+        }
+
+        .heart-on-top {
+            position: absolute;
+            font-size: 40pt; 
+            top: -65px;
+            left: 50%;
+            transform: translateX(-50%);
+            color: #c2185b;
+        }
+
+        .sub-elements-wrapper {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            margin-top: 25px;
+        }
+
+        .subtitle-text {
+            font-size: 14pt;
+            color: #c2185b;
+            margin-bottom: 20px;
+            opacity: 0.8;
+        }
+
+        .btn-start {
+            background-color: #c2185b;
+            color: white;
+            font-size: 14pt;
+            padding: 12px 45px;
+            border-radius: 50px;
+            border: none;
+            cursor: pointer;
+            font-weight: bold;
+            transition: 0.3s;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+        }
+        
+        .btn-start:hover {
+            transform: scale(1.05);
+            background-color: #ad1457;
+        }
+
+        /* =========================================================================
+           3. CSS HALAMAN GAME & EFEK MELETUS
+           ========================================================================= */
+        #halaman-game {
+            width: 100%;
+            height: 100vh;
+            background-color: #E3F2FD;
+            position: relative;
+            opacity: 0;
+            transition: all 0.4s ease-in-out;
+        }
+
+        .main-container {
+            display: flex;
+            flex-direction: column;
+            align-items: center;
+            justify-content: flex-start;
+            padding-top: 20px;
+            text-align: center;
+            position: relative;
+            z-index: 100;
+            pointer-events: none;
+        }
+
+        .score-badge {
+            background-color: #FFF0F5;
+            border: 2px solid #FFB6C1;
+            border-radius: 50px;
+            padding: 8px 25px;
+            display: inline-flex;
+            align-items: center;
+            gap: 10px;
+            font-weight: bold;
+            color: #4A4A4A;
+            font-size: 18px;
+            box-shadow: 0 4px 6px rgba(0, 0, 0, 0.02);
+            pointer-events: auto;
+        }
+        
+        .airplane-icon {
+            transform: rotate(-45deg);
+            display: inline-block;
+        }
+
+        .instruction {
+            margin-top: 15px;
+            font-size: 19px;
+            font-weight: 800;
+            color: #4A5568;
+            letter-spacing: 1.5px;
+        }
+
+        .falling-heart {
+            position: fixed;
+            top: -150px;
+            z-index: 10;
+            animation: fall linear forwards;
+            opacity: 0.75;
+            filter: blur(1px);
+            cursor: pointer;
+            transition: transform 0.1s ease-out, opacity 0.1s ease-out;
+        }
+
+        @keyframes fall {
+            0% { transform: translateY(0) rotate(0deg); opacity: 0.75; }
+            100% { transform: translateY(125vh) rotate(360deg); opacity: 0; }
+        }
+
+        /* REVISI UTAMA: Gaya CSS untuk Partikel Serpihan Hati Meletus */
+        .burst-particle {
+            position: fixed;
+            pointer-events: none;
+            z-index: 50;
+            font-size: 20px;
+            user-select: none;
+            animation: explode 0.5s cubic-bezier(0.25, 1, 0.5, 1) forwards;
+        }
+
+        @keyframes explode {
+            0% {
+                transform: translate(0, 0) scale(1.2);
+                opacity: 1;
+            }
+            100% {
+                /* Nilai variabel --x dan --y akan diisi secara dinamis oleh JavaScript */
+                transform: translate(var(--x), var(--y)) scale(0.3);
+                opacity: 0;
+            }
+        }
+
+        /* =========================================================================
+           4. CSS BACKGROUND HALAMAN SURAT PREMIUM & AKSI 3D
+           ========================================================================= */
+        #halaman-surat {
+            display: flex;
+            flex-direction: column;
+            justify-content: center;
+            align-items: center;
+            width: 100%;
+            height: 100vh;
+            background: linear-gradient(180deg, #ffecf2 0%, #fff5f8 60%, #e1f5fe 100%);
+            gap: 20px;
+            perspective: 1000px;
+            position: relative;
+            opacity: 0;
+        }
+
+        .bg-floating-heart {
+            position: absolute;
+            color: rgba(240, 98, 146, 0.25);
+            font-size: 24px;
+            pointer-events: none;
+            z-index: 1;
+            animation: floatUp linear infinite;
+        }
+
+        @keyframes floatUp {
+            0% { transform: translateY(105vh) scale(0.5); opacity: 0; }
+            10% { opacity: 1; }
+            90% { opacity: 1; }
+            100% { transform: translateY(-10vh) scale(1.2) rotate(360deg); opacity: 0; }
+        }
+
+        .letter-title {
+            font-family: "Times New Roman", Times, serif;
+            font-size: 24px;
+            font-weight: bold;
+            color: #111111;
+            text-align: center;
+            margin-bottom: 15px;
+            border-bottom: 2px dashed #444444;
+            padding-bottom: 10px;
+            opacity: 0;
+            transform: translateY(10px);
+            transition: opacity 0.6s ease-in-out, transform 0.6s ease-in-out;
+        }
+
+        .letter-title.show {
+            opacity: 1;
+            transform: translateY(0);
+        }
+
+        .envelope-wrapper {
+            position: relative;
+            width: 300px;
+            height: 200px;
+            background-color: #f48fb1;
+            border-bottom-left-radius: 8px;
+            border-bottom-right-radius: 8px;
+            box-shadow: 0 15px 35px rgba(240, 98, 146, 0.25);
+            cursor: pointer;
+            transition: transform 0.3s ease;
+            z-index: 5;
+        }
+
+        .envelope-wrapper::before {
+            content: '';
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            z-index: 3;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-bottom: 100px solid #f06292;
+            border-bottom-left-radius: 8px;
+            border-bottom-right-radius: 8px;
+        }
+
+        .envelope-wrapper::after {
+            content: '';
+            position: absolute;
+            top: 0; right: 0; bottom: 0; left: 0;
+            z-index: 3;
+            border-top: 100px solid transparent;
+            border-bottom: 100px solid transparent;
+            border-left: 150px solid #f48fb1;
+            border-right: 150px solid #ec407a;
+        }
+
+        .envelope-flap {
+            position: absolute;
+            top: 0; left: 0;
+            width: 0; height: 0;
+            border-left: 150px solid transparent;
+            border-right: 150px solid transparent;
+            border-top: 100px solid #e91e63;
+            transform-origin: top;
+            transition: transform 0.5s ease-in-out, z-index 0.3s;
+            z-index: 4;
+        }
+
+        .letter-paper {
+            position: absolute;
+            bottom: 5px;
+            left: 15px;
+            width: 270px;
+            height: 180px;
+            background-color: #D4AF37;
+            border-radius: 6px;
+            padding: 20px;
+            box-sizing: border-box;
+            font-family: "Times New Roman", Times, serif;
+            font-size: 16px;
+            color: #000000;
+            line-height: 1.6;
+            overflow: hidden;
+            box-shadow: 0 0 10px rgba(0,0,0,0.1);
+            transition: all 0.8s cubic-bezier(0.4, 0, 0.2, 1);
+            z-index: 2;
+            opacity: 0.8;
+        }
+
+        .letter-scroll-text {
+            opacity: 0;
+            transition: opacity 0.5s ease-in-out 0.4s;
+            text-align: left;
+        }
+
+        /* STATE AMPlOP TERBUKA */
+        .envelope-wrapper.open .envelope-flap {
+            transform: rotateX(180deg);
+            z-index: 1;
+        }
+
+        .envelope-wrapper.open .letter-paper {
+            bottom: -120px;
+            height: 440px;
+            width: 350px;
+            left: -25px;
+            z-index: 5;
+            opacity: 1;
+            transform: scale(1.05);
+            box-shadow: 0 15px 40px rgba(0,0,0,0.25);
+            padding: 25px;
+        }
+
+        .envelope-wrapper.open .letter-scroll-text {
+            opacity: 1;
+        }
+
+        .scrollable-body {
+            height: 320px;
+            overflow-y: auto;
+            padding-right: 5px;
+        }
+
+        /* Tombol Buka Surat */
+        .open-btn {
+            padding: 12px 40px;
+            font-size: 18px;
+            font-weight: bold;
+            color: white;
+            background-color: #FFB6C1;
+            border: none;
+            border-radius: 25px;
+            cursor: pointer;
+            box-shadow: 0 4px 10px rgba(0, 0, 0, 0.1);
+            transition: all 0.3s ease;
+            z-index: 10;
+        }
+
+        .open-btn:hover {
+            background-color: #FF9EAE;
+            transform: scale(1.05);
+        }
+
+        .open-btn.fade-out {
+            opacity: 0;
+            transform: scale(0.8);
+            pointer-events: none;
+        }
+    </style>
+</head>
+<body>
+
+    <!-- Kontainer Lapisan Kilatan Cahaya -->
+    <div id="flash-overlay"></div>
+
+    <!-- HALAMAN UTAMA -->
+    <div id="halaman-utama">
+        <div class="content-wrapper">
+            <div class="title-text">
+                <span class="heart-on-top">❤️</span>
+                selamat ulang tahun yaa sayangkuu
+            </div>
+            <div class="sub-elements-wrapper">
+                <div class="subtitle-text">mulai gamenya yaa</div>
+                <button class="btn-start" onclick="mulaiGame()">Start with Love</button>
+            </div>
+        </div>
+    </div>
+
+    <!-- HALAMAN GAME -->
+    <div id="halaman-game" class="hidden">
+        <div class="main-container">
+            <div class="score-badge">
+                <span class="airplane-icon">✈️</span>
+                <span id="display-score">Collected Hearts: 0 / 14</span>
+            </div>
+            <div class="instruction">TAP TO SHOOT THE HEART!</div>
+        </div>
+    </div>
+
+    <!-- HALAMAN SURAT -->
+    <div id="halaman-surat" class="hidden">
+        
+        <!-- Wadah Amplop Interaktif -->
+        <div id="envelope-container" class="envelope-wrapper" onclick="animateOpenLetter()">
+            <div class="envelope-flap"></div>
+            
+            <!-- Elemen Kertas Surat -->
+            <div id="letter-paper-element" class="letter-paper">
+                <div id="letter-title" class="letter-title">for Silvia Maharani</div>
+                
+                <div class="letter-scroll-text">
+                    <div class="scrollable-body">
+                        Haloooww sayangkuu cintakuu, disini aku mawu ngucapin selamat ulang tahun ke kamu. Aku tawu kamu mungkin bakal kaget kenapa aku ngebuatin ucapan ulang tahun buat kamu padahal aku bukan tipe orang yang ngerayain ultah, ini karena aku ngerasa prinsipku nggak bisa dipaksain ke kamu dan karena kamu sudah menghormati prinsipku dengan nggak merayakan ultahku jadi aku pengen menghormati prinsipmu dengan merayakan ulangtahunmu. maaf yaa kalau hadiahku terlalu simpel, tapi percayalah ini buatnya susah banget 😭, btw sweet seventeen yaa sayanggkuu semoga makin bahagia diumur yang menginjak dewasa ini dan sehat selaluuu cintakuuu ♥️
+                    </div>
+                </div>
+
+            </div>
+        </div>
+
+        <button id="action-btn" class="open-btn" onclick="animateOpenLetter()">Buka Surat</button>
+    </div>
+
+    <!-- LOGIKA JAVASCRIPT -->
+    <script>
+        let collected = 0;
+        const total = 14;
+        let spawnInterval;
+        let bgHeartInterval;
+
+        function mulaiGame() {
+            const halUtama = document.getElementById('halaman-utama');
+            const halGame = document.getElementById('halaman-game');
+
+            halUtama.classList.add('page-fade-out');
+
+            setTimeout(() => {
+                halUtama.classList.add('hidden');
+                halGame.classList.remove('hidden');
+                halGame.classList.add('page-fade-in');
+                spawnInterval = setInterval(autoSpawnHeart, 700);
+            }, 600);
+        }
+
+        function autoSpawnHeart() {
+            const gamePage = document.getElementById('halaman-game');
+            if (gamePage.classList.contains('hidden')) return;
+
+            const heart = document.createElement('div');
+            heart.classList.add('falling-heart');
+            heart.innerHTML = '❤️';
+            
+            const xPos = Math.random() * (window.innerWidth - 120);
+            heart.style.left = xPos + 'px';
+            
+            const size = Math.random() * 20 + 50; 
+            heart.style.fontSize = size + 'px';
+            
+            const duration = Math.random() * 5 + 8; 
+            heart.style.animationDuration = duration + 's';
+            
+            heart.addEventListener('mousedown', function(e) {
+                e.stopPropagation();
+                shootHeartAction(heart, e.clientX, e.clientY);
+            });
+            
+            gamePage.appendChild(heart);
+            
+            setTimeout(() => { 
+                if(heart.parentNode) { heart.remove(); }
+            }, duration * 1000);
+        }
+
+        // REVISI UTAMA: Fungsi menangkap koordinat klik untuk memicu ledakan partikel
+        function shootHeartAction(heartElement, clickX, clickY) {
+            if (collected < total) collected++;
+            
+            document.getElementById('display-score').innerText = "Collected Hearts: " + collected + " / " + total;
+            
+            // Pemicu partikel meletus tepat di posisi klik kursor koordinat X & Y
+            createHeartBurstEffect(clickX, clickY);
+
+            heartElement.remove();
+
+            if (collected >= total) {
+                triggerWhiteFlashTransition();
+            }
+        }
+
+        // FUNGSI BARU: Logika Matematika & Trigonometri untuk Meletuskan Partikel Hati
+        function createHeartBurstEffect(x, y) {
+            const gamePage = document.getElementById('halaman-game');
+            const particleCount = 6; // Jumlah serpihan letusan hati kecil
+            const heartIcons = ['❤️', '💖', '💕', '✨'];
+
+            for (let i = 0; i < particleCount; i++) {
+                const particle = document.createElement('div');
+                particle.classList.add('burst-particle');
+                
+                // Pilih emoji acak untuk efek letusan bervariasi
+                particle.innerHTML = heartIcons[Math.floor(Math.random() * heartIcons.length)];
+                
+                // Atur titik awal kemunculan partikel tepat di pusat klik jari/mouse
+                particle.style.left = (x - 10) + 'px';
+                particle.style.top = (y - 10) + 'px';
+
+                // Hitung sudut menyebar (360 derajat dibagi rata berdasarkan jumlah partikel)
+                const angle = (i * (360 / particleCount)) * (Math.PI / 180);
+                const velocity = Math.random() * 60 + 70; // Jarak jangkauan ledakan
+
+                // Tentukan koordinat target lemparan akhir partikel lewat CSS Variable
+                const targetX = Math.cos(angle) * velocity + 'px';
+                const targetY = Math.sin(angle) * velocity + 'px';
+                
+                particle.style.setProperty('--x', targetX);
+                particle.style.setProperty('--y', targetY);
+
+                gamePage.appendChild(particle);
+
+                // Bersihkan partikel dari DOM setelah animasi ledakan selesai (500ms)
+                setTimeout(() => {
+                    particle.remove();
+                }, 500);
+            }
+        }
+
+        function triggerWhiteFlashTransition() {
+            clearInterval(spawnInterval); 
+            
+            const flash = document.getElementById('flash-overlay');
+            const halGame = document.getElementById('halaman-game');
+            const halSurat = document.getElementById('halaman-surat');
+
+            const activeHearts = document.querySelectorAll('.falling-heart');
+            activeHearts.forEach(h => h.remove());
+
+            flash.classList.add('active');
+
+            setTimeout(() => {
+                halGame.classList.add('hidden');
+                halSurat.classList.remove('hidden');
+                halSurat.classList.add('page-fade-in');
+
+                bgHeartInterval = setInterval(createBackgroundHeart, 400);
+                flash.classList.remove('active');
+            }, 450); 
+        }
+
+        function createBackgroundHeart() {
+            const suratPage = document.getElementById('halaman-surat');
+            if (suratPage.classList.contains('hidden')) return;
+
+            const pHeart = document.createElement('div');
+            pHeart.classList.add('bg-floating-heart');
+            
+            const heartTypes = ['❤️', '💖', '💝', '💕'];
+            pHeart.innerHTML = heartTypes[Math.floor(Math.random() * heartTypes.length)];
+
+            pHeart.style.left = Math.random() * 100 + 'vw';
+            
+            const duration = Math.random() * 4 + 6;
+            pHeart.style.animationDuration = duration + 's';
+            pHeart.style.fontSize = Math.random() * 15 + 15 + 'px';
+
+            suratPage.appendChild(pHeart);
+
+            setTimeout(() => {
+                if (pHeart.parentNode) pHeart.remove();
+            }, duration * 1000);
+        }
+
+        function animateOpenLetter() {
+            const envelope = document.getElementById('envelope-container');
+            const button = document.getElementById('action-btn');
+            const title = document.getElementById('letter-title');
+            
+            if (envelope.classList.contains('open')) return;
+
+            envelope.classList.add('open');
+            button.classList.add('fade-out');
+            
+            setTimeout(() => {
+                if (title) {
+                    title.classList.add('show');
+                }
+                button.classList.add('hidden');
+            }, 400); 
+        }
+    </script>
+</body>
+</html>
